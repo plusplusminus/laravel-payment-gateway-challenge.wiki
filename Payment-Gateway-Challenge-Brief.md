@@ -48,11 +48,12 @@ Design and implement an adapter pattern for payment gateway integration:
 - Ensure the design allows for easy addition of new payment providers
 
 #### 2. Mock Payment Gateway Integration
-Integrate with our mock payment gateway (responses provided):
+Integrate with our mock payment gateway by implementing mock responses within your adapter (no separate service required):
 - Process payment authorisation requests
 - Capture authorised payments
 - Handle void and refund operations
 - Parse and handle gateway responses appropriately
+- Return the appropriate JSON responses based on amount patterns within your adapter code
 
 #### 3. Webhook Processing
 Implement webhook endpoints to receive payment status updates:
@@ -62,15 +63,15 @@ Implement webhook endpoints to receive payment status updates:
 - Update payment records based on webhook data
 
 #### 4. Payment State Management
-Implement a robust state machine for payments:
-- Track states: `pending`, `authorized`, `captured`, `partially_captured`, `voided`, `refunded`, `failed`
+Implement robust payment state management (document your approach and reasoning)"
+- Track states: pending, authorised, captured, partially_refunded, voided, refunded, failed
 - Validate state transitions (e.g., cannot capture a voided payment)
 - Store state history for audit purposes
-- Handle partial captures and refunds
+- Handle partial refunds (multiple partial refunds allowed until fully refunded)
 
 #### 5. Retry Logic
-Implement intelligent retry mechanism for failed requests:
-- Exponential backoff strategy
+Implement an intelligent retry mechanism for failed requests:
+- Intelligent backoff strategy (document your chosen approach)
 - Maximum retry limits
 - Different retry strategies for different failure types
 - Store retry attempts for debugging
@@ -85,7 +86,7 @@ Ensure payment operations are idempotent:
 ### API Endpoints to Implement
 
 ```
-POST   /api/payments                 - Create a new payment (authorize)
+POST   /api/payments                 - Create a new payment (authorise)
 POST   /api/payments/{id}/capture    - Capture an authorized payment
 POST   /api/payments/{id}/void       - Void an authorized payment
 POST   /api/payments/{id}/refund     - Refund a captured payment
@@ -96,8 +97,8 @@ POST   /api/webhooks/payment-status  - Receive webhook notifications
 ### Technical Requirements
 
 1. **Laravel Version**: Use Laravel 10.x or 11.x
-2. **Database**: Use migrations to set up your database schema
-3. **Testing**: Write feature tests for all endpoints
+2. **Database**: Choose your preferred database system and document your choice with reasoning in your README
+3. **Testing**: Implement comprehensive testing strategy (document your approach and coverage decisions)
 4. **Validation**: Implement proper request validation
 5. **Error Handling**: Implement comprehensive error handling with appropriate HTTP status codes
 6. **Security**: Never store sensitive card data; use tokens only
@@ -105,16 +106,17 @@ POST   /api/webhooks/payment-status  - Receive webhook notifications
 ### Mock Gateway Responses
 
 We've provided mock gateway responses in the `/mock-gateway` directory:
-- `authorize-success.json`
-- `authorize-failure.json`
+- `authorise-success.json`
+- `authorise-failure.json`
 - `capture-success.json`
 - `webhook-payload.json`
 - etc.
 
-Your adapter should return these responses based on the payment amount:
-- Amounts ending in .99 should fail
-- Amounts ending in .77 should timeout (for retry logic testing)
-- All other amounts should succeed
+Your adapter should simulate these responses based on the payment amount:
+- Amounts ending in .99 should return authorise-failure.json
+- Amounts ending in .77 should simulate a timeout exception (for retry logic testing)
+- All other amounts should return authorise-success.json
+- Apply similar logic for capture/void/refund operations
 
 ### Database Schema Considerations
 
@@ -172,7 +174,7 @@ If you have extra time, consider adding:
 
 ## Getting Started
 1. Create a new private repository
-2. Build your solution
+2. Build your solution (mock JSON response files will be provided separately)"
 3. Add a comprehensive README
 4. Share repository access with [GitHub username/email]
 
@@ -192,9 +194,9 @@ A: Let us know if you need accommodations or have scheduling constraints. We're 
 
 ## Mock Gateway Documentation
 
-### Authorization Request
+### Authorisation Request
 ```json
-POST /gateway/authorize
+POST /gateway/authorise
 {
   "amount": 100.00,
   "currency": "USD",
@@ -202,13 +204,13 @@ POST /gateway/authorize
 }
 ```
 
-### Authorization Response (Success)
+### Authorisation Response (Success)
 ```json
 {
   "status": "success",
   "transaction_id": "txn_abc123",
   "authorization_code": "auth_xyz789",
-  "state": "authorized"
+  "state": "authorised"
 }
 ```
 
@@ -223,6 +225,12 @@ POST /gateway/authorize
 }
 ```
 
+```Calculate signature using HMAC-SHA256:
+- Secret: 'test-webhook-secret'
+- Payload: raw JSON body
+- Header format: 'sha256=' + hex-encoded hash
+- Example: 'sha256=a8b7c6d5e4f3...'
+```
 
 If you have any further questions about the challenge, please don't hesitate to reach out. We're looking forward to seeing your solution!
 
